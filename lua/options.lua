@@ -7,20 +7,30 @@ vim.opt.clipboard = "unnamedplus"
 
 -- Use OSC 52 for yanking
 local osc52 = require("vim.ui.clipboard.osc52")
+local copy_plus = osc52.copy("+")
+local copy_star = osc52.copy("*")
+local copied = { ["+"] = {}, ["*"] = {} }
 vim.g.clipboard = {
   name = "OSC 52",
   copy = {
-    ["+"] = osc52.copy("+"),
-    ["*"] = osc52.copy("*"),
+    ["+"] = function(lines, regtype)
+      copied["+"] = { lines, regtype }
+      copy_plus(lines, regtype)
+    end,
+    ["*"] = function(lines, regtype)
+      copied["*"] = { lines, regtype }
+      copy_star(lines, regtype)
+    end,
   },
-  -- Reads are blocked in Herdr Desktop; paste from the host with Ctrl+Shift+V.
-  -- Stub these so a stray `p` / `"+p` does not wait for an OSC 52 reply.
+  -- Reads are blocked in Herdr Desktop; paste what was last copied in this
+  -- session rather than stalling on an OSC 52 read. Paste from the host with
+  -- Ctrl+Shift+V for content copied outside Neovim.
   paste = {
     ["+"] = function()
-      return {}
+      return copied["+"]
     end,
     ["*"] = function()
-      return {}
+      return copied["*"]
     end,
   },
 }
